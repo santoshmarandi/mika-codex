@@ -38,11 +38,14 @@ jobs:
       - name: Check translation resources
         run: python3 tools/i18n/translations.py check
 
-      - name: Run unit tests & compile Android tests
-        run: ./gradlew :core:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --stacktrace
+      - name: Run core unit tests
+        run: ./gradlew :core:test --no-parallel --max-workers=1 --stacktrace
+
+      - name: Run app unit tests & compile Android tests
+        run: ./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --no-parallel --max-workers=1 --stacktrace
 
       - name: Build release APKs
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: ./gradlew :app:assembleRelease --no-parallel --max-workers=1 --stacktrace
 
       - name: Sign release APKs
         shell: bash
