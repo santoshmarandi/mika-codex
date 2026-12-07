@@ -156,7 +156,17 @@
     <string name="account_manage_xai">Open xAI account</string>
     <string name="signin_group">Sign in with an account · no key needed</string>
     <string name="signin_key_group">Enter an API key</string>
+    <string name="signin_row_chatgpt_codex">Free / Plus / Pro plan (Codex OAuth)</string>
     <string name="signin_row_chatgpt">Uses your Plus / Pro plan</string>
+    <string name="signin_codex_title">Sign in with ChatGPT (Codex)</string>
+    <string name="signin_codex_body">Sign in with your ChatGPT account (Free, Plus, or Pro) using Codex OAuth, like dsh-go. No API key needed.</string>
+    <string name="signin_codex_note">Sign-in details are stored encrypted on this phone only. If the browser does not return automatically, paste the redirected localhost URL below or use device code sign-in.</string>
+    <string name="signin_codex_device">Sign in with device code instead</string>
+    <string name="signin_codex_paste_hint">Paste http://localhost:1455/auth/callback?code=… or code</string>
+    <string name="signin_codex_paste_submit">Submit pasted URL / code</string>
+    <string name="signin_codex_code_body">The ChatGPT verification page is open. Sign in and enter the code below to authorize Mika.</string>
+    <string name="signin_codex_signed_in_note">Using your ChatGPT account via Codex OAuth. Usage shares your ChatGPT plan limits.</string>
+    <string name="signin_codex_signed_out_note">Signed out on this phone. Sign in again to continue using your ChatGPT models.</string>
     <string name="signin_row_xai">Uses your SuperGrok or X Premium+ subscription</string>
     <string name="signin_row_openrouter">One account for hundreds of models, paid from your own balance</string>
     <string name="signin_running">Signing in…</string>

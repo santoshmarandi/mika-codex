@@ -19,13 +19,13 @@ data class ReasoningOptions(val levels: List<String>, val fromProvider: Boolean)
             listed?.reasoningEfforts?.let { declared ->
                 // 套餐接口的模型目录曾把服务端不接受的 ultra 列为可选。目录也是外部输入:
                 // 这一条接入只展示请求层真正认识的档位,不能让坏元数据把每次调用都变成 HTTP 400。
-                val levels = if (config.kind == ProviderConfig.Kind.ChatGpt) declared.filter(manualLevels::contains) else declared
+                val levels = if (config.kind == ProviderConfig.Kind.ChatGpt || config.kind == ProviderConfig.Kind.ChatGptCodex) declared.filter(manualLevels::contains) else declared
                 return ReasoningOptions(withDocumentedOff(config, listed, levels), fromProvider = true)
             }
             // 仍返回空选项,使已保存的旧档位能在界面恢复默认。
             if (listed?.reasoning == false) return ReasoningOptions(emptyList(), fromProvider = true)
             return when (ProviderStore.adapterFor(config, listed?.endpoint).first) {
-                ProviderConfig.Kind.OpenAiResponses, ProviderConfig.Kind.ChatGpt, ProviderConfig.Kind.Xai ->
+                ProviderConfig.Kind.OpenAiResponses, ProviderConfig.Kind.ChatGpt, ProviderConfig.Kind.ChatGptCodex, ProviderConfig.Kind.Xai ->
                     ReasoningOptions(manualLevels, fromProvider = false)
                 // 预设里这家官方文档写明了几档就给几档;对不上预设的 OpenAI 兼容地址(第三方网关)
                 // 也照给通用档位并标「来源不是服务商」,让入口能渲染、由用户显式承担风险;默认仍是「默认」不发字段。

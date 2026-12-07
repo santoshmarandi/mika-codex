@@ -144,6 +144,16 @@
     <string name="account_manage_xai">Buka akun xAI</string>
     <string name="signin_group">Masuk dengan akun · tanpa kunci</string>
     <string name="signin_key_group">Masukkan kunci API</string>
+        <string name="signin_row_chatgpt_codex">Paket Gratis / Plus / Pro (Codex OAuth)</string>
+    <string name="signin_codex_title">Masuk dengan ChatGPT (Codex)</string>
+    <string name="signin_codex_body">Masuk dengan akun ChatGPT Anda (Gratis, Plus, atau Pro) menggunakan Codex OAuth seperti dsh-go. Tidak perlu API key.</string>
+    <string name="signin_codex_note">Detail login disimpan terenkripsi hanya di ponsel ini. Jika browser tidak kembali otomatis, tempel URL redirect di bawah atau gunakan kode perangkat.</string>
+    <string name="signin_codex_device">Masuk dengan kode perangkat</string>
+    <string name="signin_codex_paste_hint">Tempel http://localhost:1455/auth/callback?code=… atau kode</string>
+    <string name="signin_codex_paste_submit">Kirim URL / kode yang ditempel</string>
+    <string name="signin_codex_code_body">Halaman verifikasi ChatGPT terbuka. Masuk dan masukkan kode di bawah untuk mengotorisasi Mika.</string>
+    <string name="signin_codex_signed_in_note">Menggunakan akun ChatGPT Anda melalui Codex OAuth. Pemakaian mengikuti batas paket ChatGPT Anda.</string>
+    <string name="signin_codex_signed_out_note">Keluar di ponsel ini. Masuk lagi untuk terus menggunakan model ChatGPT Anda.</string>
     <string name="signin_row_chatgpt">Memakai paket Plus / Pro Anda</string>
     <string name="signin_row_xai">Memakai langganan SuperGrok atau X Premium+ Anda</string>
     <string name="signin_row_openrouter">Satu akun untuk ratusan model, dibayar dari saldo Anda sendiri</string>

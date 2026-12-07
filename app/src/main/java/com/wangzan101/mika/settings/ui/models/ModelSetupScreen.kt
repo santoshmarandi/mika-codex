@@ -208,6 +208,7 @@ fun ModelSetupScreen(
             if (p != null) {
                 LaunchedEffect(p.id) { vm.ensureListed() }
                 val accountKind = when {
+                    p.kind == ProviderConfig.Kind.ChatGptCodex -> SignInKind.ChatGptCodex
                     p.kind == ProviderConfig.Kind.Xai -> SignInKind.Xai
                     p.signIn == ProviderStore.OPENROUTER_SIGN_IN -> SignInKind.OpenRouter
                     else -> null
@@ -229,6 +230,7 @@ fun ModelSetupScreen(
                     signOut = { if (accountKind != null) vm.signOutAccount(p.id) else vm.signOutChatGpt(p.id) },
                     manageUsage = {
                         openInBrowser(context, when (accountKind) {
+                            SignInKind.ChatGptCodex -> com.wangzan101.mika.core.model.oauth.CodexAuth.USAGE_URL
                             SignInKind.Xai -> ModelsCopy.ACCOUNT_MANAGE_URL
                             SignInKind.OpenRouter -> OpenRouterAuth.KEYS_PAGE
                             else -> ChatGptAuth.USAGE_URL
@@ -343,6 +345,8 @@ fun ModelSetupScreen(
             ui, kind,
             SignInSheetActions(
                 start = { k -> k.account?.let(vm::signInWithAccount) ?: vm.signInWithChatGpt() },
+                startDeviceCode = { k -> if (k == SignInKind.ChatGptCodex) vm.signInWithCodexDeviceCode() },
+                submitPaste = vm::submitAccountManualInput,
                 cancel = { k -> if (k.account != null) vm.cancelAccountSignIn() else vm.cancelChatGptSignIn() },
                 useApiKey = { k ->
                     signInSheet = null
@@ -559,7 +563,7 @@ object ModelSetupCopy {
         when (kind) {
             ProviderConfig.Kind.Gemini -> R.string.model_example_gemini
             ProviderConfig.Kind.Anthropic -> R.string.model_example_anthropic
-            ProviderConfig.Kind.OpenAiResponses, ProviderConfig.Kind.ChatGpt -> R.string.model_example_openai
+            ProviderConfig.Kind.OpenAiResponses, ProviderConfig.Kind.ChatGpt, ProviderConfig.Kind.ChatGptCodex -> R.string.model_example_openai
             ProviderConfig.Kind.Xai -> R.string.model_example_grok
             ProviderConfig.Kind.OpenAiCompat -> R.string.model_example_compat
         },

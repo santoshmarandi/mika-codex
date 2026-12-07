@@ -13,7 +13,7 @@ internal data class AllowanceRoute(
     companion object {
         fun forProvider(provider: Provider): AllowanceRoute {
             when (provider.kind) {
-                ProviderConfig.Kind.ChatGpt -> return AllowanceRoute(dashboard = ChatGptAuth.USAGE_URL)
+                ProviderConfig.Kind.ChatGpt, ProviderConfig.Kind.ChatGptCodex -> return AllowanceRoute(dashboard = ChatGptAuth.USAGE_URL)
                 ProviderConfig.Kind.Xai -> return AllowanceRoute(dashboard = "https://grok.com/?_s=usage")
                 else -> Unit
             }

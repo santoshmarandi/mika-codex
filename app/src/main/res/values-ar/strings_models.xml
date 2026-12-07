@@ -170,6 +170,16 @@
     <string name="account_manage_xai">فتح حساب xAI</string>
     <string name="signin_group">تسجيل الدخول بحساب · لا حاجة إلى مفتاح</string>
     <string name="signin_key_group">إدخال مفتاح API</string>
+        <string name="signin_row_chatgpt_codex">خطة مجانية / Plus / Pro (Codex OAuth)</string>
+    <string name="signin_codex_title">تسجيل الدخول عبر ChatGPT (Codex)</string>
+    <string name="signin_codex_body">سجّل الدخول بحساب ChatGPT (المجاني أو Plus أو Pro) عبر Codex OAuth مثل dsh-go دون مفتاح API.</string>
+    <string name="signin_codex_note">تُحفظ بيانات الدخول مشفرة على هذا الهاتف فقط. إذا لم يعد المتصفح تلقائيًا، الصق رابط إعادة التوجيه أدناه أو استخدم رمز الجهاز.</string>
+    <string name="signin_codex_device">تسجيل الدخول برمز الجهاز بدلاً من ذلك</string>
+    <string name="signin_codex_paste_hint">الصق http://localhost:1455/auth/callback?code=… أو الرمز</string>
+    <string name="signin_codex_paste_submit">إرسال الرابط / الرمز الملصق</string>
+    <string name="signin_codex_code_body">صفحة التحقق من ChatGPT مفتوحة. سجّل الدخول وأدخل الرمز أدناه لتفويض Mika.</string>
+    <string name="signin_codex_signed_in_note">يتم استخدام حساب ChatGPT عبر Codex OAuth. يشارك الاستخدام حدود خطة ChatGPT الخاصة بك.</string>
+    <string name="signin_codex_signed_out_note">تم تسجيل الخروج على هذا الهاتف. سجّل الدخول مرة أخرى لمواصلة استخدام نماذج ChatGPT.</string>
     <string name="signin_row_chatgpt">يستخدم خطة Plus / Pro الخاصة بك</string>
     <string name="signin_row_xai">يستخدم اشتراك SuperGrok أو X Premium+ الخاص بك</string>
     <string name="signin_row_openrouter">حساب واحد لمئات النماذج، والدفع من رصيدك الخاص</string>

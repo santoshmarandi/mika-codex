@@ -151,6 +151,16 @@
     <string name="account_manage_xai">Mở tài khoản xAI</string>
     <string name="signin_group">Đăng nhập bằng tài khoản · không cần khóa</string>
     <string name="signin_key_group">Nhập khóa API</string>
+        <string name="signin_row_chatgpt_codex">Gói Miễn phí / Plus / Pro (Codex OAuth)</string>
+    <string name="signin_codex_title">Đăng nhập với ChatGPT (Codex)</string>
+    <string name="signin_codex_body">Đăng nhập bằng tài khoản ChatGPT (Miễn phí, Plus hoặc Pro) qua Codex OAuth giống dsh-go. Không cần API key.</string>
+    <string name="signin_codex_note">Thông tin đăng nhập được mã hóa và chỉ lưu trên điện thoại này. Nếu trình duyệt không tự quay lại, hãy dán URL chuyển hướng bên dưới hoặc dùng mã thiết bị.</string>
+    <string name="signin_codex_device">Đăng nhập bằng mã thiết bị</string>
+    <string name="signin_codex_paste_hint">Dán http://localhost:1455/auth/callback?code=… hoặc mã</string>
+    <string name="signin_codex_paste_submit">Gửi URL / mã đã dán</string>
+    <string name="signin_codex_code_body">Trang xác minh ChatGPT đã mở. Đăng nhập và nhập mã bên dưới để cấp quyền cho Mika.</string>
+    <string name="signin_codex_signed_in_note">Đang dùng tài khoản ChatGPT qua Codex OAuth. Mức dùng chia sẻ giới hạn gói ChatGPT của bạn.</string>
+    <string name="signin_codex_signed_out_note">Đã đăng xuất trên điện thoại này. Đăng nhập lại để tiếp tục sử dụng các mô hình ChatGPT.</string>
     <string name="signin_row_chatgpt">Dùng gói Plus / Pro của bạn</string>
     <string name="signin_row_xai">Dùng gói đăng ký SuperGrok hoặc X Premium+ của bạn</string>
     <string name="signin_row_openrouter">Một tài khoản cho hàng trăm mô hình, thanh toán từ số dư của chính bạn</string>

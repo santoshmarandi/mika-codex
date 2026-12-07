@@ -56,8 +56,16 @@ internal fun ChatGptConnection(ui: ModelSetupUi, state: ListState?, actions: Pro
 @Composable
 internal fun AccountConnection(ui: ModelSetupUi, p: Provider, state: ListState?, actions: ProviderDetailActions) {
     val c = MikaTheme.colors
-    val kind = if (p.kind == ProviderConfig.Kind.Xai) SignInKind.Xai else SignInKind.OpenRouter
-    val account = if (kind == SignInKind.Xai) ui.xaiAccount else ui.openRouterAccount
+    val kind = when {
+        p.kind == ProviderConfig.Kind.ChatGptCodex -> SignInKind.ChatGptCodex
+        p.kind == ProviderConfig.Kind.Xai -> SignInKind.Xai
+        else -> SignInKind.OpenRouter
+    }
+    val account = when (kind) {
+        SignInKind.ChatGptCodex -> ui.codexAccount
+        SignInKind.Xai -> ui.xaiAccount
+        else -> ui.openRouterAccount
+    }
     val signedIn = account?.signedIn == true
     val (_, waiting, failure) = ui.signInState(kind)
     GroupCard {

@@ -5,6 +5,7 @@ import com.wangzan101.mika.core.model.chatgpt.ChatGptSession
 import com.wangzan101.mika.core.model.chatgpt.ChatGptTokens
 import com.wangzan101.mika.core.model.oauth.AccountSession
 import com.wangzan101.mika.core.model.oauth.AccountTokens
+import com.wangzan101.mika.core.model.oauth.CodexAuth
 import com.wangzan101.mika.core.model.oauth.OauthTokenResult
 import com.wangzan101.mika.core.model.oauth.OpenRouterAuth
 import com.wangzan101.mika.core.model.oauth.XaiAuth
@@ -13,6 +14,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import com.wangzan101.mika.settings.ProviderStore.Companion.CHATGPT_CODEX_ACCOUNT
+import com.wangzan101.mika.settings.ProviderStore.Companion.CHATGPT_CODEX_NAME
 import com.wangzan101.mika.settings.ProviderStore.Companion.CHATGPT_NAME
 import com.wangzan101.mika.settings.ProviderStore.Companion.XAI_NAME
 import com.wangzan101.mika.settings.ProviderStore.Companion.OPENROUTER_NAME
@@ -83,6 +86,8 @@ fun ProviderStore.accountSession(providerId: String): AccountSession? = AccountS
 
 fun ProviderStore.xaiProvider(): Provider? = _providers.value.firstOrNull { it.kind == ProviderConfig.Kind.Xai }
 
+fun ProviderStore.codexProvider(): Provider? = _providers.value.firstOrNull { it.kind == ProviderConfig.Kind.ChatGptCodex }
+
 /**
  * 登录成功:存下登录和列出的模型。同一家账号登录只有一个服务商,再登录就更新它。
  */
@@ -90,6 +95,7 @@ fun ProviderStore.connectAccount(session: AccountSession, models: List<ListedMod
     return synchronized(this) {
         val (name, kind, base) = when (session.provider) {
             XaiAuth.PROVIDER -> Triple(XAI_NAME, ProviderConfig.Kind.Xai, XaiAuth.API_BASE)
+            CodexAuth.PROVIDER -> Triple(CHATGPT_CODEX_NAME, ProviderConfig.Kind.ChatGptCodex, CodexAuth.API_BASE)
             else -> throw IllegalArgumentException("unknown account provider")
         }
         val existing = _providers.value.firstOrNull { it.kind == kind }
@@ -155,11 +161,13 @@ internal fun ProviderStore.saveRefreshed(providerId: String, before: AccountSess
 
 internal fun ProviderStore.accountTokensFor(providerId: String): AccountTokens = synchronized(accountTokens) {
     accountTokens.getOrPut(providerId) {
+        val accountLabel = if (provider(providerId)?.kind == ProviderConfig.Kind.ChatGptCodex) CHATGPT_CODEX_ACCOUNT else XAI_ACCOUNT
         AccountTokens(
-            account = XAI_ACCOUNT,
+            account = accountLabel,
             refresh = { session ->
                 when (session.provider) {
                     XaiAuth.PROVIDER -> xaiAuth.refresh(session)
+                    CodexAuth.PROVIDER -> codexAuth.refresh(session)
                     else -> OauthTokenResult.Rejected("unknown", terminal = true)
                 }
             },

@@ -21,6 +21,7 @@ import com.wangzan101.mika.core.model.usage.UsageSource
 import com.wangzan101.mika.core.model.usage.metered
 import java.util.concurrent.TimeUnit
 import com.wangzan101.mika.settings.ProviderStore.Companion.http
+import com.wangzan101.mika.settings.ProviderStore.Companion.CHATGPT_CODEX_ACCOUNT
 import com.wangzan101.mika.settings.ProviderStore.Companion.XAI_ACCOUNT
 import com.wangzan101.mika.settings.ProviderStore.Companion.adapterFor
 import com.wangzan101.mika.settings.ProviderStore.Companion.get
@@ -277,7 +278,7 @@ internal fun ProviderStore.buildModel(cfg: ProviderConfig, apiKey: String?, endp
 private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint: ModelEndpoint?, setup: ClientSetup): ChatModel {
     val (kind, adapterBase) = adapterFor(cfg, endpoint)
     // 订阅登录用服务商当前的地址(登录时可能换过),配置里存的是添加时的
-    val baseUrl = if (cfg.kind == ProviderConfig.Kind.Xai) {
+    val baseUrl = if (cfg.kind == ProviderConfig.Kind.Xai || cfg.kind == ProviderConfig.Kind.ChatGptCodex) {
         provider(cfg.providerId)?.baseUrl?.takeIf { it.isNotBlank() } ?: adapterBase
     } else adapterBase
     val defaultHttp = http
@@ -316,6 +317,10 @@ private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint
         ProviderConfig.Kind.ChatGpt ->
             ResponsesModel(baseUrl, tokensFor(cfg.providerId), cfg.model, cfg.capabilities, http, chatGptPlan = true, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier)
+        ProviderConfig.Kind.ChatGptCodex ->
+            ResponsesModel(baseUrl, accountTokensFor(cfg.providerId), cfg.model, cfg.capabilities, http, headers = setup.headers,
+                reasoningEffort = setup.reasoningEffort, accountLogin = CHATGPT_CODEX_ACCOUNT,
+                codexAccount = true, codexAccountId = accountSession(cfg.providerId)?.accountId)
         ProviderConfig.Kind.Xai ->
             ResponsesModel(baseUrl, accountTokensFor(cfg.providerId), cfg.model, cfg.capabilities, http, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, accountLogin = XAI_ACCOUNT)

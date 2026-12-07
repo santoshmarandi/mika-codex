@@ -150,6 +150,16 @@
     <string name="account_manage_xai">باز کردن حساب xAI</string>
     <string name="signin_group">ورود با حساب · بدون نیاز به کلید</string>
     <string name="signin_key_group">وارد کردن کلید API</string>
+        <string name="signin_row_chatgpt_codex">طرح رایگان / Plus / Pro (Codex OAuth)</string>
+    <string name="signin_codex_title">ورود با ChatGPT (Codex)</string>
+    <string name="signin_codex_body">با حساب ChatGPT خود (رایگان، Plus یا Pro) از طریق Codex OAuth مانند dsh-go بدون نیاز به کلید API وارد شوید.</string>
+    <string name="signin_codex_note">اطلاعات ورود فقط به صورت رمزنگاری‌شده روی این گوشی ذخیره می‌شود. اگر مرورگر خودکار برنگشت، نشانی بازگشتی را پایین بچسبانید یا از کد دستگاه استفاده کنید.</string>
+    <string name="signin_codex_device">ورود با کد دستگاه</string>
+    <string name="signin_codex_paste_hint">نشانی http://localhost:1455/auth/callback?code=… یا کد را بچسبانید</string>
+    <string name="signin_codex_paste_submit">ارسال نشانی / کد چسبانده‌شده</string>
+    <string name="signin_codex_code_body">صفحه تأیید ChatGPT باز است. وارد شوید و کد زیر را برای مجوز دادن به Mika وارد کنید.</string>
+    <string name="signin_codex_signed_in_note">در حال استفاده از حساب ChatGPT از طریق Codex OAuth. مصرف با محدودیت طرح ChatGPT شما مشترک است.</string>
+    <string name="signin_codex_signed_out_note">از این گوشی خارج شدید. برای ادامه استفاده از مدل‌های ChatGPT دوباره وارد شوید.</string>
     <string name="signin_row_chatgpt">استفاده از اشتراک Plus / Pro شما</string>
     <string name="signin_row_xai">استفاده از اشتراک SuperGrok یا X Premium+ شما</string>
     <string name="signin_row_openrouter">یک حساب برای صدها مدل، با پرداخت از موجودی شما</string>

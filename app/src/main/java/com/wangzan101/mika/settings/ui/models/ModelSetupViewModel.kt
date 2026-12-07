@@ -7,6 +7,7 @@ import com.wangzan101.mika.settings.SignInTarget
 import com.wangzan101.mika.settings.accountSession
 import com.wangzan101.mika.settings.chatGptProvider
 import com.wangzan101.mika.settings.chatGptSession
+import com.wangzan101.mika.settings.codexProvider
 import com.wangzan101.mika.settings.hasKey
 import com.wangzan101.mika.settings.openRouterAccount
 import com.wangzan101.mika.settings.providerKeys
@@ -122,6 +123,9 @@ class ModelSetupViewModel(
             providerKeyMap = providers.associate { it.id to store.providerKeys(it.id) },
             chatGptAccount = store.chatGptProvider()?.let { p ->
                 store.chatGptSession(p.id).let { ChatGptAccount(it?.email.orEmpty(), it?.signedIn == true) }
+            },
+            codexAccount = store.codexProvider()?.let { p ->
+                store.accountSession(p.id).let { SubscriptionAccount(it?.label.orEmpty(), it?.signedIn == true) }
             },
             xaiAccount = store.xaiProvider()?.let { p ->
                 store.accountSession(p.id).let { SubscriptionAccount(it?.label.orEmpty(), it?.signedIn == true) }

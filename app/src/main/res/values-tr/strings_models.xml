@@ -156,6 +156,16 @@
     <string name="account_manage_xai">xAI hesabını aç</string>
     <string name="signin_group">Bir hesapla oturum aç · anahtar gerekmez</string>
     <string name="signin_key_group">Bir API anahtarı girin</string>
+        <string name="signin_row_chatgpt_codex">Ücretsiz / Plus / Pro plan (Codex OAuth)</string>
+    <string name="signin_codex_title">ChatGPT ile giriş yap (Codex)</string>
+    <string name="signin_codex_body">dsh-go gibi Codex OAuth kullanarak ChatGPT hesabınızla (Ücretsiz, Plus veya Pro) giriş yapın. API anahtarı gerekmez.</string>
+    <string name="signin_codex_note">Giriş bilgileri yalnızca bu telefonda şifreli olarak saklanır. Tarayıcı otomatik dönmezse yönlendirme URL\'sini aşağıya yapıştırın veya cihaz koduyla giriş yapın.</string>
+    <string name="signin_codex_device">Bunun yerine cihaz koduyla giriş yap</string>
+    <string name="signin_codex_paste_hint">http://localhost:1455/auth/callback?code=… veya kodu yapıştırın</string>
+    <string name="signin_codex_paste_submit">Yapıştırılan URL / kodu gönder</string>
+    <string name="signin_codex_code_body">ChatGPT doğrulama sayfası açıldı. Giriş yapın ve Mika\'ya izin vermek için aşağıdaki kodu girin.</string>
+    <string name="signin_codex_signed_in_note">Codex OAuth ile ChatGPT hesabınız kullanılıyor. Kullanım, ChatGPT plan limitlerinizi paylaşır.</string>
+    <string name="signin_codex_signed_out_note">Bu telefonda çıkış yapıldı. ChatGPT modellerinizi kullanmaya devam etmek için tekrar giriş yapın.</string>
     <string name="signin_row_chatgpt">Plus / Pro planınızı kullanır</string>
     <string name="signin_row_xai">SuperGrok veya X Premium+ aboneliğinizi kullanır</string>
     <string name="signin_row_openrouter">Kendi bakiyenizden ödenen, yüzlerce model için tek hesap</string>

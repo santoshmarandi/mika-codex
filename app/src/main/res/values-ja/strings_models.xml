@@ -145,6 +145,16 @@
     <string name="account_manage_xai">xAI アカウントを開く</string>
     <string name="signin_group">アカウントでログイン · キー不要</string>
     <string name="signin_key_group">API キーを入力</string>
+        <string name="signin_row_chatgpt_codex">無料 / Plus / Pro プラン (Codex OAuth)</string>
+    <string name="signin_codex_title">ChatGPT でサインイン (Codex)</string>
+    <string name="signin_codex_body">dsh-go と同じく Codex OAuth で ChatGPT アカウント（無料、Plus、Pro）にサインインします。API キーは不要です。</string>
+    <string name="signin_codex_note">サインイン情報はこの端末内にのみ暗号化して保存されます。ブラウザから自動で戻らない場合は、リダイレクト URL を下に貼り付けるかデバイスコードを使用してください。</string>
+    <string name="signin_codex_device">デバイスコードでサインイン</string>
+    <string name="signin_codex_paste_hint">http://localhost:1455/auth/callback?code=… またはコードを貼り付け</string>
+    <string name="signin_codex_paste_submit">貼り付けた URL / コードを送信</string>
+    <string name="signin_codex_code_body">ChatGPT の認証ページが開いています。サインインして下のコードを入力し、Mika を承認してください。</string>
+    <string name="signin_codex_signed_in_note">Codex OAuth で ChatGPT アカウントを使用しています。利用枠は ChatGPT プランと共有されます。</string>
+    <string name="signin_codex_signed_out_note">この端末からサインアウトしました。ChatGPT モデルを引き続き使うには再度サインインしてください。</string>
     <string name="signin_row_chatgpt">Plus / Pro のプランを使います</string>
     <string name="signin_row_xai">SuperGrok または X Premium+ のサブスクリプションを使います</string>
     <string name="signin_row_openrouter">1 つのアカウントで数百のモデルを利用でき、ご自身の残高から支払います</string>

@@ -152,7 +152,17 @@
     <string name="account_manage_xai">打开 xAI 账号</string>
     <string name="signin_group">用账号登录 · 不用填 Key</string>
     <string name="signin_key_group">填 API Key</string>
+    <string name="signin_row_chatgpt_codex">免费版 / Plus / Pro 套餐（Codex OAuth）</string>
     <string name="signin_row_chatgpt">用 Plus / Pro 套餐的额度</string>
+    <string name="signin_codex_title">用 ChatGPT 登录（Codex）</string>
+    <string name="signin_codex_body">通过 Codex OAuth 登录你的 ChatGPT 账号（支持免费版、Plus 和 Pro），无需填写 API Key。</string>
+    <string name="signin_codex_note">登录信息只加密存在这台手机上。如果浏览器没有自动跳转回来，可以把回调网址粘贴到下方，或改用设备码登录。</string>
+    <string name="signin_codex_device">改用设备码登录</string>
+    <string name="signin_codex_paste_hint">粘贴 http://localhost:1455/auth/callback?code=… 或授权码</string>
+    <string name="signin_codex_paste_submit">提交粘贴的网址 / 授权码</string>
+    <string name="signin_codex_code_body">已打开 ChatGPT 验证页。登录并输入下面的代码完成授权。</string>
+    <string name="signin_codex_signed_in_note">正在通过 Codex OAuth 使用你的 ChatGPT 账号，额度与你的 ChatGPT 套餐共用。</string>
+    <string name="signin_codex_signed_out_note">这台手机上已退出登录。重新登录后即可继续使用你的 ChatGPT 模型。</string>
     <string name="signin_row_xai">用 SuperGrok 或 X Premium+ 订阅</string>
     <string name="signin_row_openrouter">一个账号接几百个模型，用你自己的余额</string>
     <string name="signin_running">登录中…</string>

@@ -18,6 +18,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +42,7 @@ import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.components.MikaButton
+import com.wangzan101.mika.ui.components.MikaTextField
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.RowValue
 import com.wangzan101.mika.ui.components.ValueTone
@@ -49,13 +54,14 @@ import com.wangzan101.mika.ui.openInBrowser
 
 /** 「添加模型」里「用账号登录」那一组的三家。ChatGPT 的登录另有一套,xAI、OpenRouter 对应 [AccountProvider]。 */
 enum class SignInKind(val account: AccountProvider?, val label: String, val tag: String) {
+    ChatGptCodex(AccountProvider.ChatGptCodex, "ChatGPT (Codex)", "chatgpt-codex"),
     ChatGpt(null, "ChatGPT", "chatgpt"),
     Xai(AccountProvider.Xai, "xAI / Grok", "xai"),
     OpenRouter(AccountProvider.OpenRouter, "OpenRouter", "openrouter");
 
     /** 「改用 API Key」时选的预设;ChatGPT 没有这一项。 */
     val keyPreset: String? get() = when (this) {
-        ChatGpt -> null
+        ChatGptCodex, ChatGpt -> null
         Xai -> "xAI"
         OpenRouter -> "OpenRouter"
     }
@@ -73,10 +79,17 @@ internal fun ModelSetupUi.signInState(kind: SignInKind): Triple<String?, Boolean
         (chatGptSignIn as? ListState.Failed)?.message,
     )
     else -> {
-        val signedIn = if (kind == SignInKind.Xai) xaiAccount?.signedIn == true else openRouterAccount?.signedIn == true
+        val signedIn = when (kind) {
+            SignInKind.ChatGptCodex -> codexAccount?.signedIn == true
+            SignInKind.Xai -> xaiAccount?.signedIn == true
+            else -> openRouterAccount?.signedIn == true
+        }
         val id = providers.firstOrNull {
-            if (kind == SignInKind.Xai) it.kind == ProviderConfig.Kind.Xai
-            else it.signIn == ProviderStore.OPENROUTER_SIGN_IN
+            when (kind) {
+                SignInKind.ChatGptCodex -> it.kind == ProviderConfig.Kind.ChatGptCodex
+                SignInKind.Xai -> it.kind == ProviderConfig.Kind.Xai
+                else -> it.signIn == ProviderStore.OPENROUTER_SIGN_IN
+            }
         }?.id
         val mine = accountSignIn.provider == kind.account
         Triple(id?.takeIf { signedIn }, mine && accountSignIn.running, accountSignIn.failure?.takeIf { mine })
@@ -112,6 +125,8 @@ internal fun AccountSignInGroup(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, 
 /** 登录面板的动作:开始、取消、改用 API Key(选好那家的预设、打开填 Key 的表单)、关掉。 */
 class SignInSheetActions(
     val start: (SignInKind) -> Unit = {},
+    val startDeviceCode: (SignInKind) -> Unit = {},
+    val submitPaste: (String) -> Unit = {},
     val cancel: (SignInKind) -> Unit = {},
     val useApiKey: (SignInKind) -> Unit = {},
     val dismiss: () -> Unit = {},
@@ -139,10 +154,10 @@ internal fun SignInSheet(ui: ModelSetupUi, kind: SignInKind, actions: SignInShee
 @Composable
 internal fun SignInSheetBody(ui: ModelSetupUi, kind: SignInKind, actions: SignInSheetActions) {
     val (_, running, failure) = ui.signInState(kind)
-    val code = ui.accountSignIn.userCode.takeIf { running && kind == SignInKind.Xai && it.isNotBlank() }
+    val code = ui.accountSignIn.userCode.takeIf { running && (kind == SignInKind.Xai || kind == SignInKind.ChatGptCodex) && it.isNotBlank() }
     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 20.dp).testTag("signin-sheet-${kind.tag}")) {
         when {
-            code != null -> DeviceCodeBody(ui.accountSignIn, code) { actions.cancel(kind) }
+            code != null -> DeviceCodeBody(kind, ui.accountSignIn, code) { actions.cancel(kind) }
             // 同一时刻只有一次登录:别家正在登录时这里不能开始
             else -> IntroBody(kind, running, failure, busy = !running && (ui.chatGptSignIn == ListState.Running || ui.accountSignIn.running), actions)
         }
@@ -152,6 +167,7 @@ internal fun SignInSheetBody(ui: ModelSetupUi, kind: SignInKind, actions: SignIn
 @Composable
 private fun IntroBody(kind: SignInKind, running: Boolean, failure: String?, busy: Boolean, actions: SignInSheetActions) {
     val c = MikaTheme.colors
+    var pastedCallback by remember(kind, running) { mutableStateOf("") }
     Text(ModelsCopy.signInTitle(kind), Modifier.fillMaxWidth(), style = MikaType.Title, color = c.ink, textAlign = TextAlign.Center)
     Text(ModelsCopy.signInBody(kind), Modifier.padding(top = 10.dp), style = MikaType.Caption, color = c.ink2)
     ModelsCopy.signInRisk(kind)?.let { Note(it, c.warnSoft, c.warn, Modifier.testTag("signin-risk")) }
@@ -160,6 +176,13 @@ private fun IntroBody(kind: SignInKind, running: Boolean, failure: String?, busy
         ModelsCopy.signInStart(kind), { actions.start(kind) },
         Modifier.fillMaxWidth().padding(top = 16.dp).testTag("signin-start"), enabled = !running && !busy,
     )
+    if (kind == SignInKind.ChatGptCodex && !running && !busy) {
+        MikaButton(
+            ModelsCopy.CODEX_DEVICE_SIGN_IN, { actions.startDeviceCode(kind) },
+            Modifier.fillMaxWidth().padding(top = 6.dp).testTag("signin-codex-device"),
+            kind = ButtonKind.Text, size = ButtonSize.Medium,
+        )
+    }
     if (busy) Text(ModelsCopy.SIGN_IN_BUSY, Modifier.padding(top = 10.dp).testTag("signin-busy"), style = MikaType.Caption, color = c.ink2)
     if (running) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -168,6 +191,21 @@ private fun IntroBody(kind: SignInKind, running: Boolean, failure: String?, busy
                 ModelSetupCopy.CANCEL,
                 Modifier.clickable { actions.cancel(kind) }.padding(start = 12.dp, top = 4.dp, bottom = 4.dp).testTag("signin-cancel"),
                 style = MikaType.Caption, color = c.accent,
+            )
+        }
+        if (kind == SignInKind.ChatGptCodex) {
+            MikaTextField(
+                value = pastedCallback,
+                onValueChange = { pastedCallback = it },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("signin-paste-input"),
+                singleLine = true,
+                placeholder = { Text(ModelsCopy.CODEX_PASTE_HINT) },
+            )
+            MikaButton(
+                ModelsCopy.CODEX_PASTE_SUBMIT, { actions.submitPaste(pastedCallback) },
+                Modifier.fillMaxWidth().padding(top = 8.dp).testTag("signin-paste-submit"),
+                enabled = pastedCallback.isNotBlank(),
+                kind = ButtonKind.Tonal, size = ButtonSize.Medium,
             )
         }
     }
@@ -182,14 +220,14 @@ private fun IntroBody(kind: SignInKind, running: Boolean, failure: String?, busy
     }
 }
 
-/** xAI 设备码:和浏览器确认页上一样的短码、有效期;复制并重新打开确认页;等待中可以取消。 */
+/** 设备码:和浏览器确认页上一样的短码、有效期;复制并重新打开确认页;等待中可以取消。 */
 @Composable
-private fun DeviceCodeBody(s: AccountSignInUi, code: String, cancel: () -> Unit) {
+private fun DeviceCodeBody(kind: SignInKind, s: AccountSignInUi, code: String, cancel: () -> Unit) {
     val c = MikaTheme.colors
     val context = LocalContext.current
     Text(ModelsCopy.XAI_CODE_TITLE, Modifier.fillMaxWidth(), style = MikaType.Title, color = c.ink, textAlign = TextAlign.Center)
     Text(
-        ModelsCopy.XAI_CODE_BODY, Modifier.fillMaxWidth().padding(top = 10.dp),
+        ModelsCopy.codeBody(kind), Modifier.fillMaxWidth().padding(top = 10.dp),
         style = MikaType.Caption, color = c.ink2, textAlign = TextAlign.Center,
     )
     Text(

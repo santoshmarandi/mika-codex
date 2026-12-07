@@ -189,7 +189,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
         if (p.kind == ProviderConfig.Kind.ChatGpt) {
             GroupLabel(ModelsCopy.CONNECTION)
             ChatGptConnection(ui, state, actions)
-        } else if (p.kind == ProviderConfig.Kind.Xai || p.signIn == ProviderStore.OPENROUTER_SIGN_IN) {
+        } else if (p.kind == ProviderConfig.Kind.ChatGptCodex || p.kind == ProviderConfig.Kind.Xai || p.signIn == ProviderStore.OPENROUTER_SIGN_IN) {
             GroupLabel(ModelsCopy.CONNECTION)
             AccountConnection(ui, p, state, actions)
         } else {

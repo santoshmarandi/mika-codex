@@ -68,6 +68,8 @@ class ResponsesModel(
     private val reasoningEffort: String? = null,
     private val accountLogin: String? = null,
     private val serviceTier: OpenAiServiceTier? = null,
+    private val codexAccount: Boolean = false,
+    private val codexAccountId: String? = null,
     /** 固定 API Key 那条路:每次请求现取密钥池里的一把;null 表示用 [token](订阅登录、账号登录)。 */
     private val keySupplier: (() -> String?)? = null,
     /** 密钥被上游拒绝(429/401/403)时带上 HTTP 状态码回调;接线处按状态决定冷却(429)还是标耗尽(401/403)。 */
@@ -121,11 +123,21 @@ class ResponsesModel(
         buildJsonObject {
             put("model", model)
             if (system.isNotEmpty()) put("instructions", system)
+            else if (codexAccount) put("instructions", "You are a ChatGPT agent.")
             put("input", JsonArray(messages.flatMap(::serialize)))
             if (tools.isNotEmpty()) putJsonArray("tools") { tools.forEach { add(toolJson(it)) } }
             put("store", false)
             put("stream", true)
-            reasoningEffort?.let { effort -> putJsonObject("reasoning") { put("effort", effort) } }
+            if (codexAccount) {
+                put("tool_choice", "auto")
+                put("parallel_tool_calls", true)
+            }
+            reasoningEffort?.let { effort ->
+                putJsonObject("reasoning") {
+                    put("effort", effort)
+                    if (codexAccount && effort != "none") put("summary", "auto")
+                }
+            }
             serviceTier?.let { put("service_tier", it.requestValue) }
             if (includeReasoning) putJsonArray("include") { add(ENCRYPTED_REASONING) }
         }
@@ -133,10 +145,18 @@ class ResponsesModel(
     private suspend fun request(bearer: String?, system: String, messages: List<Message>, tools: List<ToolSpec>, includeReasoning: Boolean): Request =
         Request.Builder().url(endpoint)
             .withHeaders(headers)
-            .apply { if (!bearer.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $bearer") }
+            .apply {
+                if (!bearer.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $bearer")
+                if (codexAccount) {
+                    val accountId = com.wangzan101.mika.core.model.oauth.CodexAuth.extractAccountId(bearer) ?: codexAccountId
+                    if (!accountId.isNullOrBlank()) headerOrReject("chatgpt-account-id", accountId)
+                    header("OpenAI-Beta", "responses=experimental")
+                    header("originator", com.wangzan101.mika.core.model.oauth.CodexAuth.ORIGINATOR)
+                }
+            }
             .header("Accept", "text/event-stream")
             .postInference(InferenceProtocol.Responses, body(system, messages, tools, includeReasoning)) {
-                if (chatGptPlan || endpoint.toHttpUrlOrNull()?.host == "api.openai.com") "openai" else "openai_compatible"
+                if (chatGptPlan || codexAccount || endpoint.toHttpUrlOrNull()?.host == "api.openai.com") "openai" else "openai_compatible"
             }
             .build()
 
@@ -209,7 +229,7 @@ class ResponsesModel(
             return ModelError.ServiceTierRejected(ModelAccessErrors.clip(message))
         }
         return when (code) {
-            "subscription_sharing_usage_limit_exceeded" -> ModelError.ChatGptLimitReached()
+            "subscription_sharing_usage_limit_exceeded", "usage_limit_reached", "usage_not_included" -> ModelError.ChatGptLimitReached()
             "subscription_sharing_user_not_eligible" -> ModelError.ChatGptNotEligible(message.take(200))
             // 服务端一时不可用:保留登录,过一会儿再试
             "subscription_sharing_usage_unavailable", "subscription_sharing_user_unavailable" -> ModelError.Server(503)
@@ -219,7 +239,7 @@ class ResponsesModel(
                 ModelError.Auth()
             "context_length_exceeded" -> ModelError.ContextTooLong()
             "insufficient_quota" -> ModelError.QuotaExceeded()
-            "rate_limit_exceeded" -> if (chatGptPlan) ModelError.ChatGptLimitReached() else ModelError.RateLimited(null)
+            "rate_limit_exceeded" -> if (chatGptPlan || codexAccount) ModelError.ChatGptLimitReached() else ModelError.RateLimited(null)
             "model_not_found" -> ModelError.ModelNotFound(model, ModelAccessErrors.clip(message))
             "server_error" -> ModelError.Server(500)
             else -> null
@@ -234,7 +254,7 @@ class ResponsesModel(
             ?: ModelAccessErrors.of(status, body, model) ?: when {
             status == 401 -> ModelError.Auth()
             status == 403 -> if (chatGptPlan) ModelError.ChatGptNotEligible(err?.message.orEmpty().take(200)) else ModelError.Auth()
-            status == 429 -> if (chatGptPlan) ModelError.ChatGptLimitReached() else ModelError.RateLimited(HttpSupport.retryAfterMs(retryAfter))
+            status == 429 -> if (chatGptPlan || codexAccount) ModelError.ChatGptLimitReached() else ModelError.RateLimited(HttpSupport.retryAfterMs(retryAfter))
             status == 402 -> ModelError.QuotaExceeded()
             ModelHttp.contextTooLong(status, body) -> ModelError.ContextTooLong()
             status == 404 -> ModelError.ModelNotFound(model, ModelAccessErrors.jsonDetail(body))
@@ -263,7 +283,7 @@ private class ResponsesStream(
     private var incomplete = false
 
     fun accept(data: String): Boolean {
-        if (data == "[DONE]") return false
+        if (data.isBlank() || data == "[DONE]") return false
         val root = json.jsonObjectOrNull(data)
             ?: throw ModelError.BadResponse("流式响应不是合法 JSON")
         when (root.str("type")) {
@@ -272,7 +292,7 @@ private class ResponsesStream(
                 onText(visible.toString())
             }
             "response.output_item.done" -> (root["item"] as? JsonObject)?.let { items += it }
-            "response.completed" -> final = root["response"] as? JsonObject ?: JsonObject(emptyMap())
+            "response.completed", "response.done" -> final = root["response"] as? JsonObject ?: JsonObject(emptyMap())
             "response.incomplete" -> {
                 final = root["response"] as? JsonObject ?: JsonObject(emptyMap())
                 incomplete = true

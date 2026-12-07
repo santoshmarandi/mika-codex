@@ -173,6 +173,54 @@ class ModelCatalog(private val http: OkHttpClient) {
         ModelListResult.Ok(data.mapNotNull { (it as? JsonObject)?.let(::openAiModel) }.distinctBy { it.id })
     }
 
+    suspend fun openAiCodex(
+        baseUrl: String,
+        apiKey: String?,
+        accountId: String?,
+        headers: Map<String, String> = emptyMap(),
+    ): ModelListResult = run {
+        val url = (baseUrl.trim().trimEnd('/') + "/models").toHttpUrlOrNull()
+            ?.newBuilder()
+            ?.addQueryParameter("client_version", com.wangzan101.mika.core.model.oauth.CodexAuth.CLIENT_VERSION)
+            ?.build()
+            ?: return@run badUrl()
+        val req = buildRequest {
+            Request.Builder().url(url).get().withHeaders(headers)
+                .header("Accept", "application/json")
+                .header("originator", com.wangzan101.mika.core.model.oauth.CodexAuth.ORIGINATOR)
+                .apply {
+                    if (!apiKey.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $apiKey")
+                    if (!accountId.isNullOrBlank()) headerOrReject("chatgpt-account-id", accountId)
+                }.build()
+        } ?: return@run illegalKey()
+        val raw = try {
+            HttpSupport.execute(http, req)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return@run ModelListResult.Ok(com.wangzan101.mika.core.model.oauth.CodexAuth.DEFAULT_MODELS)
+        }
+        if (raw.status == 401) return@run ModelListResult.Failed(ListFailure.Auth)
+        if (raw.status !in 200..299) {
+            return@run ModelListResult.Ok(com.wangzan101.mika.core.model.oauth.CodexAuth.DEFAULT_MODELS)
+        }
+        val root = json.jsonObjectOrNull(raw.body)
+        val data = (root?.get("models") ?: root?.get("data")) as? JsonArray
+        val models = data?.mapNotNull { el ->
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            if (obj.bool("supported_in_api") == false) return@mapNotNull null
+            openAiModel(obj)?.let { m ->
+                m.copy(
+                    toolCalls = m.toolCalls ?: true,
+                    vision = m.vision ?: true,
+                    contextTokens = m.contextTokens ?: 272_000,
+                    reasoning = m.reasoning ?: true,
+                )
+            }
+        }?.distinctBy { it.id }.orEmpty()
+        ModelListResult.Ok(models.ifEmpty { com.wangzan101.mika.core.model.oauth.CodexAuth.DEFAULT_MODELS })
+    }
+
     suspend fun anthropic(baseUrl: String, apiKey: String, headers: Map<String, String> = emptyMap()): ModelListResult = run {
         val base = endpoint(baseUrl.trim().trimEnd('/').removeSuffix("/v1"), "/v1/models") ?: return@run badUrl()
         val all = mutableListOf<ListedModel>()

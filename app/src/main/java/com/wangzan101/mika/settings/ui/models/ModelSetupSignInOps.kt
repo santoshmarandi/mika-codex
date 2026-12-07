@@ -9,6 +9,7 @@ import com.wangzan101.mika.core.model.ModelListResult
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.oauth.AccountSignInException
 import com.wangzan101.mika.core.model.oauth.AccountSignInFailure
+import com.wangzan101.mika.core.model.oauth.CodexAuth
 import com.wangzan101.mika.core.model.oauth.DeviceChallenge
 import com.wangzan101.mika.core.model.oauth.OpenRouterAuth
 import com.wangzan101.mika.core.model.oauth.XaiAuth
@@ -22,6 +23,7 @@ import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.chatGptProvider
 import com.wangzan101.mika.settings.chatGptRegistration
 import com.wangzan101.mika.settings.chatGptSession
+import com.wangzan101.mika.settings.codexProvider
 import com.wangzan101.mika.settings.connectAccount
 import com.wangzan101.mika.settings.connectChatGpt
 import com.wangzan101.mika.settings.connectOpenRouter
@@ -33,6 +35,7 @@ import com.wangzan101.mika.settings.signOutChatGpt
 import com.wangzan101.mika.settings.signOutOpenRouter
 import com.wangzan101.mika.settings.xaiProvider
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -111,6 +114,7 @@ fun ModelSetupViewModel.signInWithAccount(provider: AccountProvider) {
         try {
             val (p, failed) = withContext(io) {
                 val (p, listed) = when (provider) {
+                    AccountProvider.ChatGptCodex -> connectCodex(browser)
                     AccountProvider.Xai -> connectXai(browser)
                     AccountProvider.OpenRouter -> connectOpenRouter(browser)
                 }
@@ -135,6 +139,65 @@ fun ModelSetupViewModel.signInWithAccount(provider: AccountProvider) {
         }
     }
     if (!started) _state.update { it.copy(accountSignIn = AccountSignInUi()) }
+}
+
+/** ChatGPT Codex OAuth (dsh-go style): browser loopback 1455 + manual paste fallback. */
+internal suspend fun ModelSetupViewModel.connectCodex(browser: SignInBrowser): Pair<Provider, ModelListResult> {
+    val manual = CompletableDeferred<String>()
+    signIns.setManualInputReceiver { raw -> manual.complete(raw) }
+    val session = store.codexAuth.signIn(
+        openBrowser = browser::open,
+        page = { e -> browser.page(e?.let(ModelsCopy::accountFailure)) },
+        manualInput = { manual.await() },
+    )
+    val existing = store.codexProvider()
+    val listed = store.listModels(ProviderConfig.Kind.ChatGptCodex, session.apiBase.ifBlank { CodexAuth.API_BASE }, session.accessToken)
+    return store.connectAccount(session, (listed as? ModelListResult.Ok)?.models ?: existing?.models.orEmpty()) to listed
+}
+
+/** ChatGPT Codex Device Code flow (alternative to browser redirect). */
+fun ModelSetupViewModel.signInWithCodexDeviceCode() {
+    val browser = browser ?: return
+    if (signIns.running.value || _state.value.accountSignIn.running || _state.value.chatGptSignIn == ListState.Running) return
+    val provider = AccountProvider.ChatGptCodex
+    _state.update { it.copy(accountSignIn = AccountSignInUi(provider = provider, running = true)) }
+    val started = signIns.start(
+        target = provider.target,
+        noticeTitle = tr(R.string.account_signin_notif_title),
+        noticeBody = tr(R.string.account_signin_notif_body),
+    ) {
+        try {
+            val (p, failed) = withContext(io) {
+                val session = store.codexAuth.signInWithDeviceCode(openBrowser = browser::open, onChallenge = ::publishDevice)
+                val existing = store.codexProvider()
+                val listed = store.listModels(ProviderConfig.Kind.ChatGptCodex, session.apiBase.ifBlank { CodexAuth.API_BASE }, session.accessToken)
+                val saved = store.connectAccount(session, (listed as? ModelListResult.Ok)?.models ?: existing?.models.orEmpty())
+                if (!store.roles.value.hasMain) {
+                    val options = ModelOptions.ofProvider(saved, store.list())
+                    (ModelOptions.defaultMain(options) ?: options.firstOrNull()?.id)?.let { m -> use(ModelRole.Main, saved, m, options) }
+                }
+                saved to (listed as? ModelListResult.Failed)
+            }
+            browser.returnToApp()
+            _state.update {
+                it.copy(listing = if (failed != null) it.listing + (p.id to ListState.Failed(ModelsCopy.listFailure(failed))) else it.listing - p.id)
+            }
+            signIns.finishAccount(AccountOutcome(provider.target, providerId = p.id))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val failure = e as? AccountSignInException ?: AccountSignInException(AccountSignInFailure.Network, cause = e)
+            signIns.recordAccountFailure(provider.name, failure.reason.name, failure.code)
+            browser.returnToApp()
+            signIns.finishAccount(AccountOutcome(provider.target, failure = ModelsCopy.accountFailure(failure)))
+        }
+    }
+    if (!started) _state.update { it.copy(accountSignIn = AccountSignInUi()) }
+}
+
+fun ModelSetupViewModel.submitAccountManualInput(value: String) {
+    val trimmed = value.trim()
+    if (trimmed.isNotEmpty()) signIns.submitManualInput(trimmed)
 }
 
 /** xAI 设备码登录,列出模型,存成(或更新)那一家。 */
@@ -176,7 +239,7 @@ fun ModelSetupViewModel.signOutAccount(providerId: String) {
     scope.launch {
         withContext(io) {
             val p = store.provider(providerId) ?: return@withContext
-            if (p.kind == ProviderConfig.Kind.Xai) store.signOutAccount(providerId) else store.signOutOpenRouter(providerId)
+            if (p.kind == ProviderConfig.Kind.Xai || p.kind == ProviderConfig.Kind.ChatGptCodex) store.signOutAccount(providerId) else store.signOutOpenRouter(providerId)
         }
         _state.update { snapshot(it.copy(listing = it.listing - providerId)) }
     }

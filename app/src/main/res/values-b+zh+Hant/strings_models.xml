@@ -151,6 +151,16 @@
     <string name="account_manage_xai">打開 xAI 帳號</string>
     <string name="signin_group">用帳號登入 · 不用填 Key</string>
     <string name="signin_key_group">填 API Key</string>
+        <string name="signin_row_chatgpt_codex">免費版 / Plus / Pro 方案（Codex OAuth）</string>
+    <string name="signin_codex_title">使用 ChatGPT 登入（Codex）</string>
+    <string name="signin_codex_body">透過 Codex OAuth 登入你的 ChatGPT 帳號（支援免費版、Plus 和 Pro），無需填寫 API Key。</string>
+    <string name="signin_codex_note">登入資訊只會加密儲存在這支手機上。如果瀏覽器沒有自動跳轉回來，可以把重新導向網址貼到下方，或改用裝置碼登入。</string>
+    <string name="signin_codex_device">改用裝置碼登入</string>
+    <string name="signin_codex_paste_hint">貼上 http://localhost:1455/auth/callback?code=… 或授權碼</string>
+    <string name="signin_codex_paste_submit">送出貼上的網址 / 授權碼</string>
+    <string name="signin_codex_code_body">已開啟 ChatGPT 驗證頁。登入並輸入下方代碼即可授權 Mika。</string>
+    <string name="signin_codex_signed_in_note">正在透過 Codex OAuth 使用你的 ChatGPT 帳號，用量與你的 ChatGPT 方案共用。</string>
+    <string name="signin_codex_signed_out_note">已在這支手機上登出。重新登入即可繼續使用你的 ChatGPT 模型。</string>
     <string name="signin_row_chatgpt">用 Plus / Pro 方案的額度</string>
     <string name="signin_row_xai">用 SuperGrok 或 X Premium+ 訂閱</string>
     <string name="signin_row_openrouter">一個帳號接幾百個模型，用你自己的餘額</string>

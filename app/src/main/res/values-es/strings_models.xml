@@ -155,6 +155,16 @@
     <string name="account_manage_xai">Abrir la cuenta de xAI</string>
     <string name="signin_group">Inicia sesión con una cuenta · sin necesidad de clave</string>
     <string name="signin_key_group">Introducir una clave de API</string>
+        <string name="signin_row_chatgpt_codex">Plan Gratis / Plus / Pro (Codex OAuth)</string>
+    <string name="signin_codex_title">Iniciar sesión con ChatGPT (Codex)</string>
+    <string name="signin_codex_body">Inicia sesión con tu cuenta de ChatGPT (Gratis, Plus o Pro) mediante Codex OAuth, como en dsh-go. No necesitas clave API.</string>
+    <string name="signin_codex_note">Los datos de sesión se guardan cifrados solo en este teléfono. Si el navegador no vuelve automáticamente, pega la URL de redirección abajo o usa el código de dispositivo.</string>
+    <string name="signin_codex_device">Usar código de dispositivo</string>
+    <string name="signin_codex_paste_hint">Pega http://localhost:1455/auth/callback?code=… o el código</string>
+    <string name="signin_codex_paste_submit">Enviar URL / código pegado</string>
+    <string name="signin_codex_code_body">La página de verificación de ChatGPT está abierta. Inicia sesión e introduce el código siguiente para autorizar Mika.</string>
+    <string name="signin_codex_signed_in_note">Usando tu cuenta de ChatGPT mediante Codex OAuth. El uso comparte los límites de tu plan.</string>
+    <string name="signin_codex_signed_out_note">Sesión cerrada en este teléfono. Vuelve a iniciar sesión para seguir usando tus modelos de ChatGPT.</string>
     <string name="signin_row_chatgpt">Usa tu plan Plus / Pro</string>
     <string name="signin_row_xai">Usa tu suscripción a SuperGrok o X Premium+</string>
     <string name="signin_row_openrouter">Una cuenta para cientos de modelos, pagados con tu propio saldo</string>
