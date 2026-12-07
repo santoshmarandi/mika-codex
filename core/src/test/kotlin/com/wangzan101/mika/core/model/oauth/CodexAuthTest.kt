@@ -218,7 +218,7 @@ class CodexAuthTest {
             codexAccount = true,
         )
         val reply = model.complete("", listOf(Message(Role.User, listOf(Part.Text("ping")), Author.User)), emptyList())
-        assertEquals("pong", reply.text())
+        assertEquals(listOf(Part.Text("pong")), reply.parts)
         val req = server.takeRequest()
         assertEquals("/backend-api/codex/responses", req.path)
         assertEquals("Bearer $access", req.getHeader("Authorization"))
