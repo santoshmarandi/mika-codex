@@ -243,6 +243,7 @@ class StdioMcpClientTest {
             }
         }
         thread(isDaemon = true) {
+            runCatching { inReceiver.read() }
             errWriter.write("proot error: '/opt/mika/mcp-cache/server' not found\n".toByteArray(Charsets.UTF_8))
             errWriter.flush()
             errWriter.close()
