@@ -223,4 +223,41 @@ class StdioMcpClientTest {
             endpoint.close()
         }
     }
+
+    @Test(timeout = 20_000) fun surfacesStderrWhenStdioServerClosesOutputEarly() = runBlocking {
+        val outPipe = PipedInputStream()
+        val outWriter = PipedOutputStream(outPipe)
+        val inReceiver = PipedInputStream()
+        val inPipe = PipedOutputStream(inReceiver)
+        val errPipe = PipedInputStream()
+        val errWriter = PipedOutputStream(errPipe)
+        val dyingProcess = object : McpStdioProcess {
+            override val stdin = inPipe
+            override val stdout = outPipe
+            override val stderr = errPipe
+            override fun close() {
+                runCatching { outWriter.close() }
+                runCatching { errWriter.close() }
+                runCatching { inPipe.close() }
+                runCatching { inReceiver.close() }
+            }
+        }
+        thread(isDaemon = true) {
+            errWriter.write("proot error: '/opt/mika/mcp-cache/server' not found\n".toByteArray(Charsets.UTF_8))
+            errWriter.flush()
+            errWriter.close()
+            outWriter.close()
+        }
+        val result = StdioMcpEndpoint.connect(
+            serverId = "dying",
+            command = listOf("missing-server"),
+            launcher = McpStdioLauncher { _, _, _ -> dyingProcess },
+            workspace = "test",
+            timeoutSec = 5,
+        )
+        assertTrue(result.isFailure)
+        val msg = result.exceptionOrNull()?.message.orEmpty()
+        assertTrue(msg, msg.startsWith("MCP stdio server closed its output"))
+        assertTrue(msg, msg.contains("proot error"))
+    }
 }

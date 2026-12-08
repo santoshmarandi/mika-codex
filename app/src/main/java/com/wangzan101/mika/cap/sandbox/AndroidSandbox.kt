@@ -234,6 +234,9 @@ class AndroidSandbox internal constructor(
      * 建目录到启动这一段另拿一次短的 shared,独占的要等它做完才删,启动完再核一次有没有被收回。
      */
     override suspend fun openProcess(workspace: String, argv: List<String>, cwd: String?, environment: Map<String, String>): SandboxProcess {
+        if (status() !is SandboxStatus.Ready && awaitReady(60_000L) !is SandboxStatus.Ready) {
+            throw SandboxError("sandbox_unavailable", "The Linux environment is not ready yet.", recoverable = true)
+        }
         val network = (status() as? SandboxStatus.Ready)?.network == true
         val rel = cwd?.takeIf { it.isNotEmpty() }?.let { c ->
             val n = SandboxPaths.normalize(c)?.takeIf(SandboxPaths::isWritable)

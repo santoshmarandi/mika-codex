@@ -27,6 +27,11 @@ class McpPackageManager(
 ) : McpPackageProvisioner {
 
     override suspend fun prepare(workspace: String, spec: McpPackageSpec, confirmed: Boolean): List<String> {
+        if (port.status() !is com.wangzan101.mika.core.cap.sandbox.SandboxStatus.Ready &&
+            port.awaitReady(PREPARE_TIMEOUT_MS) !is com.wangzan101.mika.core.cap.sandbox.SandboxStatus.Ready
+        ) {
+            throw SandboxError("sandbox_unavailable", "The Linux environment is not ready yet.", recoverable = true)
+        }
         val cache = cacheDir(spec)
         val marker = "$cache/.ok"
         if (probe(workspace, listOf("test", "-f", marker))) return prefix(spec, cache)
@@ -82,6 +87,7 @@ class McpPackageManager(
     }
 
     private companion object {
+        const val PREPARE_TIMEOUT_MS = 60_000L
         const val PROBE_TIMEOUT_MS = 15_000L
         const val CLEANUP_TIMEOUT_MS = 30_000L
         const val INSTALL_TIMEOUT_MS = 5 * 60_000L

@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -181,8 +182,9 @@ class StdioMcpEndpoint private constructor(
             val process = launcher.launch(workspace, command, environment)
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             val pending = ConcurrentHashMap<Long, CompletableDeferred<JsonObject>>()
-            scope.launch { readMessages(process.stdout, pending) }
-            scope.launch { drainQuietly(process.stderr) }
+            val stderrTail = StderrTail()
+            val stderrJob = scope.launch { drainStderr(process.stderr, stderrTail) }
+            scope.launch { readMessages(process.stdout, pending, stderrJob, stderrTail) }
             try {
                 val ids = AtomicLong(0)
                 suspend fun write(text: String) {
@@ -192,7 +194,10 @@ class StdioMcpEndpoint private constructor(
                             process.stdin.flush()
                         }
                     } catch (e: IOException) {
-                        throw McpClientException("MCP stdio process is not accepting input: ${e.message ?: e.javaClass.simpleName}")
+                        withTimeoutOrNull(150) { stderrJob.join() }
+                        val detail = stderrTail.snapshot()
+                        val reason = if (detail.isNotEmpty()) detail else (e.message ?: e.javaClass.simpleName)
+                        throw McpClientException("MCP stdio process is not accepting input: $reason")
                     }
                 }
                 suspend fun request(method: String, params: JsonObject): JsonObject {
@@ -250,7 +255,12 @@ class StdioMcpEndpoint private constructor(
             }
         }
 
-        private suspend fun readMessages(input: InputStream, pending: ConcurrentHashMap<Long, CompletableDeferred<JsonObject>>) {
+        private suspend fun readMessages(
+            input: InputStream,
+            pending: ConcurrentHashMap<Long, CompletableDeferred<JsonObject>>,
+            stderrJob: Job,
+            stderrTail: StderrTail,
+        ) {
             try {
                 val reader = input.bufferedReader(Charsets.UTF_8)
                 while (true) {
@@ -262,18 +272,44 @@ class StdioMcpEndpoint private constructor(
                     val id = (message["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: continue
                     pending.remove(id)?.complete(message)
                 }
-                throw McpClientException("MCP stdio server closed its output")
+                withTimeoutOrNull(200) { stderrJob.join() }
+                val tail = stderrTail.snapshot()
+                throw McpClientException(if (tail.isEmpty()) "MCP stdio server closed its output" else "MCP stdio server closed its output: $tail")
             } catch (e: Throwable) {
                 pending.values.forEach { it.completeExceptionally(e) }
                 pending.clear()
             }
         }
 
-        private suspend fun drainQuietly(input: InputStream) {
+        private fun drainStderr(input: InputStream, tail: StderrTail) {
             runCatching {
                 val reader = input.bufferedReader(Charsets.UTF_8)
-                while (readLine(reader) != null) Unit
+                while (true) {
+                    val line = readLine(reader) ?: break
+                    if (line.isNotBlank()) tail.append(line)
+                }
             }
+        }
+
+        /** Bounded ring buffer of recent stderr lines so startup failures surface their cause without retaining unbounded output. */
+        private class StderrTail {
+            private val lines = ArrayDeque<String>()
+            private var chars = 0
+
+            @Synchronized
+            fun append(line: String) {
+                val trimmed = line.trim()
+                if (trimmed.isEmpty()) return
+                lines.addLast(trimmed)
+                chars += trimmed.length
+                while (lines.size > 16 || chars > 1200) {
+                    val removed = lines.removeFirst()
+                    chars -= removed.length
+                }
+            }
+
+            @Synchronized
+            fun snapshot(): String = lines.joinToString(" | ").takeLast(1200)
         }
 
         /** 读一行,最多 [MAX_LINE_CHARS];超过就报错,避免恶意 server 用一条超长行撑爆内存。 */
